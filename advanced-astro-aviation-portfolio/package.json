@@ -1,4 +1,3 @@
-
 {
   "name": "aviation-portfolio",
   "version": "2.0.0",
@@ -7,7 +6,9 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "node --check public/script.js && npm run build && node scripts/snapshot.mjs --check && node scripts/check.mjs",
+    "snapshot": "npm run build && node scripts/snapshot.mjs"
   },
   "dependencies": {
     "astro": "^5.0.0",
