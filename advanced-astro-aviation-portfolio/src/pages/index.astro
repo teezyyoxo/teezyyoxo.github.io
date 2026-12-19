@@ -3,27 +3,10 @@ import Layout from '../layouts/Layout.astro';
 import Hero from '../components/Hero.astro';
 import GitHubPanel from '../components/GitHubPanel.astro';
 import Icon from '../components/Icon.astro';
-import Cover from '../components/Cover.astro';
+import Projects from '../components/Projects.astro';
 
 const github = 'https://github.com/teezyyoxo';
 const sections = [['top', 'Home'], ['projects', 'Projects'], ['lab', 'Lab'], ['about', 'About']];
-const projects = [
-  {
-    name: 'Flight Sim Overlay', repo: 'flight-sim-overlay', cover: 'flight',
-    summary: 'Show live speed, altitude, and route progress on Microsoft Flight Simulator streams and recordings.',
-    tags: ['Python', 'SimConnect', 'OBS'],
-  },
-  {
-    name: 'GeoShottr', repo: 'GeoShottr', cover: 'coast',
-    summary: 'Save the aircraft’s GPS coordinates in each simulator screenshot so you can retrace a flight in your photo library.',
-    tags: ['Python', 'EXIF', 'MSFS'],
-  },
-  {
-    name: 'HarsharkNGX', repo: 'HarsharkNGX', cover: 'network',
-    summary: 'Open a browser’s HTTP archive on macOS to trace slow requests and search response bodies.',
-    tags: ['SwiftUI', 'AppKit', 'macOS'],
-  },
-] as const;
 ---
 <Layout>
   <header>
@@ -45,24 +28,7 @@ const projects = [
 
   <main id="main">
     <Hero />
-    <section id="projects" class="section wrap">
-      <div class="section-heading">
-        <h2>Featured projects</h2>
-        <a href={github + '?tab=repositories'} class="text-link">View all projects <Icon name="upRight" size={17} /></a>
-      </div>
-      <div class="cards">
-        {projects.map(({ name, repo, summary, cover, tags }) => (
-          <article>
-            <Cover kind={cover} />
-            <div class="details">
-              <h3><a href={github + '/' + repo}>{name}<Icon name="upRight" size={21} /></a></h3>
-              <p>{summary}</p>
-              <ul class="tags">{tags.map(tag => <li>{tag}</li>)}</ul>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
+    <Projects github={github} />
 
     <GitHubPanel github={github} />
 

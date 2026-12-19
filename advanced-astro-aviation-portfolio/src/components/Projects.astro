@@ -1,0 +1,54 @@
+---
+import Icon from './Icon.astro';
+import { projects } from '../projects';
+
+const { github } = Astro.props;
+const media = './media/projects/';
+---
+<section id="projects" class="section wrap">
+  <div class="section-heading">
+    <h2>Featured projects</h2>
+    <a href={github + '?tab=repositories'} class="text-link">View all projects <Icon name="upRight" size={17} /></a>
+  </div>
+  <div class="cards">
+    {projects.map(({ name, repo, summary, shots, tags }) => (
+      <article>
+        {shots.map(({ file, caption, alt }, index) => (
+          <a class={index === 0 ? 'cover' : 'extra-shot'}
+            href={media + file} data-caption={caption} data-alt={alt}
+            aria-label={`View screenshot ${index + 1} of ${shots.length} for ${name}`}>
+            {index === 0 ? (
+              <>
+                <img src={media + file.split('.')[0] + '-thumb.webp'} alt={alt} loading="lazy"
+                  class:list={{portrait: repo === 'FreeDisplay'}} />
+                <span><Icon name="expand" size={16} />{shots.length} screenshots</span>
+              </>
+            ) : (`View screenshot ${index + 1}`)}
+          </a>
+        ))}
+        <div class="details">
+          <h3><a href={github + '/' + repo} aria-label={name + ' on GitHub'}>{name}<Icon name="upRight" size={21}/></a></h3>
+          <p>{summary}</p>
+          <ul class="tags">{tags.map(tag => <li>{tag}</li>)}</ul>
+        </div>
+      </article>
+    ))}
+  </div>
+
+  <dialog id="gallery" aria-labelledby="gallery-title">
+    <div class="gallery-bar">
+      <h3 id="gallery-title"></h3>
+      <button type="button" aria-label="Close screenshots" data-close autofocus><Icon name="close" size={22} /></button>
+    </div>
+    <figure>
+      <a class="full-size" target="_blank" rel="noopener" aria-label="Open full-size screenshot in a new tab"><img alt="" /></a>
+      <figcaption aria-live="polite"></figcaption>
+    </figure>
+    <div class="gallery-bar">
+      <a class="text-link" target="_blank" rel="noopener">Full size <Icon name="upRight" size={16} /></a>
+      <button type="button" data-prev aria-label="Previous screenshot"><Icon name="left" /></button>
+      <span class="counter"></span>
+      <button type="button" data-next aria-label="Next screenshot"><Icon name="right" /></button>
+    </div>
+  </dialog>
+</section>

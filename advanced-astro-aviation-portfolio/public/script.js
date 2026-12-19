@@ -148,3 +148,63 @@ const observer = new IntersectionObserver(([entry]) => {
   }
 }, { rootMargin: '300px' });
 observer.observe(feed.parentElement);
+
+// Each screenshot is also a normal image link for browsers without dialog support.
+const gallery = document.querySelector('#gallery');
+if (gallery && typeof gallery.showModal === 'function') {
+  const cards = document.querySelector('.cards');
+  const picture = gallery.querySelector('img');
+  let shots;
+  let current;
+
+  function showShot(index) {
+    current = (index + shots.length) % shots.length;
+    const shot = shots[current];
+    picture.alt = shot.dataset.alt;
+    picture.src = shot.href;
+    for (const link of gallery.querySelectorAll('a')) link.href = shot.href;
+    gallery.querySelector('figcaption').textContent = shot.dataset.caption;
+    gallery.querySelector('.counter').textContent = (current + 1) + ' / ' + shots.length;
+  }
+
+  cards.classList.add('has-gallery');
+  for (const cover of cards.querySelectorAll('.cover')) {
+    const card = cover.closest('article');
+    const name = card.querySelector('h3').textContent.trim();
+    cover.setAttribute('aria-haspopup', 'dialog');
+    cover.setAttribute('aria-label', cover.querySelector('span').textContent.trim() + ' of ' + name);
+    cover.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      shots = card.querySelectorAll('[data-caption]');
+      gallery.querySelector('h3').textContent = name;
+      showShot(0);
+      gallery.showModal();
+    });
+  }
+  gallery.querySelector('[data-close]').addEventListener('click', () => gallery.close());
+  gallery.querySelector('[data-prev]').addEventListener('click', () => showShot(current - 1));
+  gallery.querySelector('[data-next]').addEventListener('click', () => showShot(current + 1));
+  gallery.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') showShot(current - 1);
+    if (event.key === 'ArrowRight') showShot(current + 1);
+  });
+  gallery.addEventListener('click', event => {
+    if (event.target === gallery) gallery.close();
+  });
+
+  let start;
+  const figure = gallery.querySelector('figure');
+  figure.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  figure.addEventListener('touchend', event => {
+    if (!start || event.touches.length) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - start.clientX;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(end.clientY - start.clientY) * 1.5) {
+      showShot(current + (dx < 0 ? 1 : -1));
+    }
+    start = null;
+  }, { passive: true });
+}
