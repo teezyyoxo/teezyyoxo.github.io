@@ -24,17 +24,22 @@ document.addEventListener('keydown', event => {
 document.addEventListener('click', event => {
   if (!menu.contains(event.target)) closeMenu();
 });
-header.addEventListener('focusout', event => {
-  if (!header.contains(event.relatedTarget)) closeMenu();
+// Touch WebKit can blur the focused link before dispatching its click.
+document.addEventListener('focusin', event => {
+  if (!header.contains(event.target)) closeMenu();
 });
 matchMedia('(max-width: 760px)').addEventListener('change', closeMenu);
 
 function updateNavigation() {
   header.classList.toggle('clear', scrollY < 12);
   const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-  const active = atEnd ? sections.at(-1) : sections.findLast(({section}) =>
-    section.getBoundingClientRect().top <= header.offsetHeight + 64
+  const offset = header.offsetHeight;
+  // On tall screens several anchors can share the same final scroll position.
+  const destination = atEnd && sections.find(({link, section}) =>
+    link.hash === location.hash && section.getBoundingClientRect().top >= offset - 3
   );
+  const active = destination || (atEnd && scrollY > 0 ? sections.at(-1) :
+    sections.findLast(({section}) => section.getBoundingClientRect().top <= offset + 64));
   for (const entry of sections) {
     if (entry === active) entry.link.setAttribute('aria-current', 'location');
     else entry.link.removeAttribute('aria-current');
@@ -43,6 +48,7 @@ function updateNavigation() {
 updateNavigation();
 window.addEventListener('scroll', updateNavigation, {passive: true});
 window.addEventListener('resize', updateNavigation);
+window.addEventListener('hashchange', updateNavigation);
 
 // A small local demo, with no background work off screen.
 const playback = document.querySelector('#playback');
@@ -84,15 +90,14 @@ playback.hidden = false;
 
 const feed = document.querySelector('#feed');
 const labels = {
-  PushEvent: 'Pushed to', CreateEvent: 'Created in',
-  PullRequestEvent: 'Pull request in', IssuesEvent: 'Issue in',
-  ReleaseEvent: 'Release in', ForkEvent: 'Forked', WatchEvent: 'Starred',
-  IssueCommentEvent: 'Commented in', DeleteEvent: 'Removed a branch or tag in',
+  PushEvent: 'Pushed to', CreateEvent: 'Created in', DeleteEvent: 'Deleted in',
+  PullRequestEvent: 'Pull request', IssuesEvent: 'Issue', IssueCommentEvent: 'Comment',
+  ReleaseEvent: 'Release', ForkEvent: 'Forked', WatchEvent: 'Starred',
 };
 const dates = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' });
 function notice(message) {
   const li = document.createElement('li');
-  li.className = 'row';
+  li.className = 'notice';
   li.textContent = message;
   feed.replaceChildren(li);
 }
@@ -112,13 +117,17 @@ async function loadActivity() {
       if (!/^[\w.-]+\/[\w.-]+$/.test(name) || isNaN(date.getTime())) continue;
       const li = document.createElement('li');
       const link = document.createElement('a');
-      link.className = 'row';
+      link.className = 'event';
       link.href = 'https://github.com/' + name;
       const time = document.createElement('time');
       time.dateTime = date.toISOString();
       time.textContent = dates.format(date);
-      const repo = name.replace(/^teezyyoxo\//i, '');
-      link.append((labels[event.type] || 'Activity in') + ' ' + repo, time);
+      const repo = document.createElement('strong');
+      repo.title = name;
+      repo.textContent = name.replace(/^teezyyoxo\//i, '');
+      const action = document.createElement('span');
+      action.textContent = labels[event.type] || 'Activity';
+      link.append(action, time, repo);
       li.append(link);
       rows.push(li);
       if (rows.length === 4) break;
@@ -130,6 +139,8 @@ async function loadActivity() {
   }
   updateNavigation();
 }
+// Reserve space before a visitor follows an anchor below the lazy feed.
+feed.classList.add('enabled');
 const observer = new IntersectionObserver(([entry]) => {
   if (entry.isIntersecting) {
     observer.disconnect();
